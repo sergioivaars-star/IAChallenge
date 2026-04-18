@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Guía Humana — PoC</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "primary": "#E88D67",
+          "background-light": "#FDFBF7",
+          "surface": "#F4EFE6",
+          "text-main": "#2C363F",
+          "muted": "#8B95A0",
+          "accent-green": "#7FA99B",
+          "accent-yellow": "#F2C48D",
+        },
+        fontFamily: {
+          "display": ["Lora", "serif"],
+          "body": ["DM Sans", "sans-serif"],
+        },
+        borderRadius: {
+          "card": "16px",
+          "pill": "24px",
+          "DEFAULT": "0.5rem",
+          "lg": "1rem",
+          "xl": "1.5rem",
+          "full": "9999px",
+        },
+      },
+    },
+  }
+</script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background-color: #f0ece4;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100dvh;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+  }
+  /* Mobile shell */
+  #app-shell {
+    position: relative;
+    width: 100%;
+    max-width: 430px;
+    height: 100dvh;
+    background: #FDFBF7;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 40px rgba(0,0,0,0.15);
+  }
+  /* Screens */
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    background: #FDFBF7;
+  }
+  .screen.active { display: flex; }
+  .screen-content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 80px;
+  }
+  .screen-content::-webkit-scrollbar { display: none; }
+  .screen-content { -ms-overflow-style: none; scrollbar-width: none; }
+  /* Bottom nav */
+  #bottom-nav {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    border-top: 1px solid #F4EFE6;
+    background: rgba(253,251,247,0.96);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 8px 4px 16px;
+    z-index: 50;
+  }
+  #bottom-nav .inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 4px 0;
+    color: #8B95A0;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: #E88D67; }
+  .nav-btn .material-symbols-outlined { font-size: 24px; }
+  .nav-btn.active .material-symbols-outlined { font-variation-settings: 'FILL' 1; }
+  .nav-label { font-size: 10px; font-weight: 500; line-height: 1; }
+  .nav-scan-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    position: relative;
+    margin-top: -20px;
+  }
+  .nav-scan-inner {
+    width: 52px; height: 52px;
+    background: #E88D67;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(232,141,103,0.4);
+    color: #FDFBF7;
+    transition: transform 0.15s, opacity 0.15s;
+  }
+  .nav-scan-inner:active { transform: scale(0.95); }
+  .nav-scan-label { font-size: 10px; font-weight: 500; color: #8B95A0; line-height: 1; margin-top: 4px; }
+  h1, h2, h3, .font-display { font-family: 'Lora', serif; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  /* Scanner screen is fullscreen dark */
+  #screen-scan { background: #000; }
+  /* Chat input area */
+  #chat-input-area {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: #FDFBF7;
+    border-top: 1px solid #F4EFE6;
+    padding: 12px 16px 24px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    z-index: 10;
+  }
+  /* Results modal */
+  #results-modal {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  #results-modal.open { display: flex; }
+  #results-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+  }
+  #results-sheet {
+    position: relative;
+    z-index: 10;
+    background: #FDFBF7;
+    border-radius: 24px 24px 0 0;
+    max-height: 85vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 -4px 32px rgba(0,0,0,0.15);
+  }
+  /* Scanning line */
+  @keyframes scan {
+    0%   { top: 0%; opacity: 0; }
+    10%  { opacity: 1; }
+    90%  { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .scanning-line { animation: scan 2s cubic-bezier(0.4,0,0.2,1) infinite; }
+  .reticle-tl { border-top: 4px solid white; border-left: 4px solid white; border-top-left-radius: 1rem; }
+  .reticle-tr { border-top: 4px solid white; border-right: 4px solid white; border-top-right-radius: 1rem; }
+  .reticle-bl { border-bottom: 4px solid white; border-left: 4px solid white; border-bottom-left-radius: 1rem; }
+  .reticle-br { border-bottom: 4px solid white; border-right: 4px solid white; border-bottom-right-radius: 1rem; }
+  /* No scrollbar for horizontal */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  /* Active scale */
+  .active-scale:active { transform: scale(0.98); transition: transform 0.1s ease; }
+  /* Chat messages area */
+  #chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    padding-bottom: 80px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+  #chat-messages::-webkit-scrollbar { display: none; }
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    width: 24px; height: 24px;
+    border: 3px solid #F4EFE6;
+    border-top-color: #E88D67;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    display: inline-block;
+  }
+  /* Scanning state */
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  .pulse-ring { animation: pulse-ring 1.5s ease-out infinite; }
+</style>
+</head>
+<body>
+<div id="app-shell">
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 1: INICIO / DASHBOARD               -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-inicio" class="screen active">
+    <div class="screen-content">
+      <header class="px-6 pt-12 pb-4">
+        <h1 class="font-display text-[28px] font-semibold text-text-main leading-tight tracking-tight">Hola, Amina.</h1>
+        <p class="text-muted text-base mt-1">Aquí tienes tu resumen de hoy.</p>
+      </header>
+      <main class="flex-1 flex flex-col gap-8 px-6">
+        <!-- Plazos -->
+        <section>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-display text-xl font-medium text-text-main">Tus Plazos</h2>
+          </div>
+          <div class="flex overflow-x-auto no-scrollbar gap-4 pb-2 -mx-6 px-6">
+            <div class="flex-shrink-0 w-[240px] bg-accent-yellow p-4 rounded-lg flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-text-main text-[20px]">calendar_today</span>
+                <span class="text-sm font-medium text-text-main">Cita NIE en 3 días</span>
+              </div>
+              <p class="text-sm text-text-main opacity-80">No olvides llevar tu pasaporte y la tasa pagada.</p>
+            </div>
+            <div class="flex-shrink-0 w-[240px] bg-surface p-4 rounded-lg flex flex-col gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">schedule</span>
+                <span class="text-sm font-medium text-text-main">Renovar padrón</span>
+              </div>
+              <p class="text-sm text-text-main opacity-80">Quedan 15 días. Tienes tiempo, pero no lo dejes.</p>
+            </div>
+          </div>
+        </section>
+        <!-- Quick tools -->
+        <section class="flex flex-col gap-4">
+          <h2 class="font-display text-xl font-medium text-text-main">¿Qué necesitas hacer?</h2>
+          <div class="grid grid-cols-2 gap-4">
+            <button onclick="navigate('tramites')" class="active-scale bg-surface p-5 rounded-lg flex flex-col items-center text-center gap-3 transition-transform cursor-pointer border-none">
+              <div class="w-12 h-12 bg-background-light rounded-full flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-[28px]">article</span>
+              </div>
+              <div>
+                <h3 class="font-medium text-text-main text-base">Trámites</h3>
+                <p class="text-xs text-muted mt-1">Guías paso a paso</p>
+              </div>
+            </button>
+            <button onclick="navigate('scan')" class="active-scale bg-surface p-5 rounded-lg flex flex-col items-center text-center gap-3 transition-transform cursor-pointer border-none">
+              <div class="w-12 h-12 bg-background-light rounded-full flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-[28px]">document_scanner</span>
+              </div>
+              <div>
+                <h3 class="font-medium text-text-main text-base">Entender Carta</h3>
+                <p class="text-xs text-muted mt-1">Traducir con cámara</p>
+              </div>
+            </button>
+            <button onclick="navigate('chat')" class="active-scale bg-surface p-5 rounded-lg flex flex-col items-center text-center gap-3 transition-transform cursor-pointer border-none">
+              <div class="w-12 h-12 bg-background-light rounded-full flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-[28px]">support_agent</span>
+              </div>
+              <div>
+                <h3 class="font-medium text-text-main text-base">Asistente</h3>
+                <p class="text-xs text-muted mt-1">Pregunta tus dudas</p>
+              </div>
+            </button>
+            <button onclick="navigate('comunidad')" class="active-scale bg-surface p-5 rounded-lg flex flex-col items-center text-center gap-3 transition-transform cursor-pointer border-none">
+              <div class="w-12 h-12 bg-background-light rounded-full flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-[28px]">groups</span>
+              </div>
+              <div>
+                <h3 class="font-medium text-text-main text-base">Comunidad</h3>
+                <p class="text-xs text-muted mt-1">ONGs y apoyo local</p>
+              </div>
+            </button>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 2: TRÁMITES                         -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-tramites" class="screen">
+    <header class="pt-8 pb-4 px-4 sticky top-0 bg-background-light/95 backdrop-blur-sm z-10 border-b border-surface">
+      <h1 class="font-display text-2xl font-semibold text-text-main text-center">Trámites</h1>
+    </header>
+    <div class="px-4 py-4">
+      <div class="relative w-full">
+        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+          <span class="material-symbols-outlined text-muted">search</span>
+        </div>
+        <input class="w-full bg-surface text-text-main placeholder-muted rounded-pill py-3 pl-12 pr-4 border-none focus:ring-2 focus:ring-primary/50 text-base outline-none transition-shadow" placeholder="Buscar empadronamiento..." type="text"/>
+      </div>
+    </div>
+    <div class="pl-4 pr-4 pb-4">
+      <div class="flex gap-3 overflow-x-auto no-scrollbar snap-x">
+        <button class="snap-start shrink-0 px-5 py-2 rounded-pill bg-text-main text-background-light font-medium text-sm whitespace-nowrap">Todos</button>
+        <button class="snap-start shrink-0 px-5 py-2 rounded-pill bg-surface text-text-main font-medium text-sm hover:bg-surface/80 whitespace-nowrap">Residencia</button>
+        <button class="snap-start shrink-0 px-5 py-2 rounded-pill bg-surface text-text-main font-medium text-sm hover:bg-surface/80 whitespace-nowrap">Trabajo</button>
+        <button class="snap-start shrink-0 px-5 py-2 rounded-pill bg-surface text-text-main font-medium text-sm hover:bg-surface/80 whitespace-nowrap">Salud</button>
+        <button class="snap-start shrink-0 px-5 py-2 rounded-pill bg-surface text-text-main font-medium text-sm hover:bg-surface/80 whitespace-nowrap">Familia</button>
+      </div>
+    </div>
+    <div class="screen-content" style="padding-top:0">
+      <main class="px-4 pb-6 flex flex-col gap-4">
+        <a href="#" class="block bg-background-light border border-muted/20 rounded-card p-4 hover:border-primary/30 transition-colors shadow-sm active:scale-[0.98] transform duration-150">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">Residencia</span>
+                <span class="text-xs text-muted flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> 5 min</span>
+              </div>
+              <h2 class="font-display text-xl font-medium text-text-main leading-tight mb-2">Empadronamiento</h2>
+              <p class="text-sm text-text-main/80 line-clamp-2">Cómo registrarte en el ayuntamiento de tu ciudad. Requisito básico para casi todos los demás trámites.</p>
+            </div>
+            <div class="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shrink-0 border border-muted/10">
+              <span class="material-symbols-outlined text-primary text-3xl">home_pin</span>
+            </div>
+          </div>
+        </a>
+        <a href="#" class="block bg-background-light border border-muted/20 rounded-card p-4 hover:border-primary/30 transition-colors shadow-sm active:scale-[0.98] transform duration-150">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">Residencia</span>
+                <span class="text-xs text-muted flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> 8 min</span>
+              </div>
+              <h2 class="font-display text-xl font-medium text-text-main leading-tight mb-2">Obtener el NIE</h2>
+              <p class="text-sm text-text-main/80 line-clamp-2">Guía paso a paso para conseguir tu Número de Identidad de Extranjero (NIE).</p>
+            </div>
+            <div class="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shrink-0 border border-muted/10">
+              <span class="material-symbols-outlined text-primary text-3xl">badge</span>
+            </div>
+          </div>
+        </a>
+        <a href="#" class="block bg-background-light border border-muted/20 rounded-card p-4 hover:border-primary/30 transition-colors shadow-sm active:scale-[0.98] transform duration-150">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">Salud</span>
+                <span class="text-xs text-muted flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> 4 min</span>
+              </div>
+              <h2 class="font-display text-xl font-medium text-text-main leading-tight mb-2">Tarjeta Sanitaria SIP</h2>
+              <p class="text-sm text-text-main/80 line-clamp-2">Alta en el centro de salud para acceder al sistema sanitario público español.</p>
+            </div>
+            <div class="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shrink-0 border border-muted/10">
+              <span class="material-symbols-outlined text-primary text-3xl">medical_information</span>
+            </div>
+          </div>
+        </a>
+        <a href="#" class="block bg-background-light border border-muted/20 rounded-card p-4 hover:border-primary/30 transition-colors shadow-sm active:scale-[0.98] transform duration-150">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">Trabajo</span>
+                <span class="text-xs text-muted flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> 6 min</span>
+              </div>
+              <h2 class="font-display text-xl font-medium text-text-main leading-tight mb-2">Número de Seguridad Social</h2>
+              <p class="text-sm text-text-main/80 line-clamp-2">Necesario para poder firmar un contrato de trabajo o darte de alta como autónomo.</p>
+            </div>
+            <div class="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shrink-0 border border-muted/10">
+              <span class="material-symbols-outlined text-primary text-3xl">work</span>
+            </div>
+          </div>
+        </a>
+        <a href="#" class="block bg-background-light border border-muted/20 rounded-card p-4 hover:border-primary/30 transition-colors shadow-sm active:scale-[0.98] transform duration-150">
+          <div class="flex justify-between items-start gap-4">
+            <div class="flex-1">
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 rounded text-xs font-medium bg-surface text-muted">Residencia</span>
+                <span class="text-xs text-muted flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">schedule</span> 10 min</span>
+              </div>
+              <h2 class="font-display text-xl font-medium text-text-main leading-tight mb-2">Arraigo Social</h2>
+              <p class="text-sm text-text-main/80 line-clamp-2">Autorización de residencia por arraigo social para personas que llevan 3 años en España.</p>
+            </div>
+            <div class="w-16 h-16 rounded-lg bg-surface flex items-center justify-center shrink-0 border border-muted/10">
+              <span class="material-symbols-outlined text-primary text-3xl">handshake</span>
+            </div>
+          </div>
+        </a>
+      </main>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 3: INTÉRPRETE / SCANNER             -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-scan" class="screen">
+    <!-- Camera BG -->
+    <div class="absolute inset-0" style="background: url('https://images.unsplash.com/photo-1568667256549-094345857637?w=500&q=80') center/cover; opacity:0.6;"></div>
+    <div class="absolute inset-0 bg-black/30"></div>
+    <!-- Header -->
+    <header class="relative z-10 flex justify-between items-center p-6 pt-12">
+      <button onclick="navigate('inicio')" class="w-10 h-10 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center hover:bg-black/60 transition-colors">
+        <span class="material-symbols-outlined text-white text-xl">close</span>
+      </button>
+      <button class="flex items-center justify-center gap-2 rounded-full bg-black/50 backdrop-blur-md px-5 py-2 hover:bg-black/70 transition-colors">
+        <span class="font-display font-medium text-white text-sm tracking-wide">ES</span>
+        <span class="material-symbols-outlined text-white text-sm">arrow_right_alt</span>
+        <span class="font-display font-medium text-white text-sm tracking-wide">AR</span>
+      </button>
+    </header>
+    <!-- Scan area -->
+    <div class="relative z-10 flex-1 flex flex-col items-center justify-center px-8">
+      <p class="text-white/80 text-sm font-body mb-8 text-center">Coloca el documento dentro del marco</p>
+      <!-- Reticle -->
+      <div class="relative w-full max-w-[280px] aspect-[3/4]">
+        <div class="reticle-tl absolute top-0 left-0 w-10 h-10"></div>
+        <div class="reticle-tr absolute top-0 right-0 w-10 h-10"></div>
+        <div class="reticle-bl absolute bottom-0 left-0 w-10 h-10"></div>
+        <div class="reticle-br absolute bottom-0 right-0 w-10 h-10"></div>
+        <!-- Scanning line -->
+        <div id="scan-line" class="scanning-line absolute left-2 right-2 h-0.5 bg-primary/80 rounded-full" style="top:0;"></div>
+      </div>
+    </div>
+    <!-- Bottom controls -->
+    <div class="relative z-10 px-8 pb-12">
+      <!-- Scan state -->
+      <div id="scan-idle-state" class="flex flex-col items-center gap-4">
+        <p class="text-white/60 text-xs text-center font-body">También puedes subir una imagen desde tu galería</p>
+        <div class="flex items-center justify-center gap-12">
+          <button class="flex flex-col items-center gap-1 text-white/70 hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-2xl">photo_library</span>
+            <span class="text-xs font-body">Galería</span>
+          </button>
+          <!-- Shutter -->
+          <button onclick="startScan()" class="w-18 h-18 rounded-full bg-white flex items-center justify-center relative" style="width:72px;height:72px;">
+            <div class="w-16 h-16 rounded-full border-4 border-text-main flex items-center justify-center" style="width:60px;height:60px;">
+              <div class="w-12 h-12 bg-white rounded-full" style="width:50px;height:50px;"></div>
+            </div>
+          </button>
+          <button class="flex flex-col items-center gap-1 text-white/70 hover:text-white transition-colors">
+            <span class="material-symbols-outlined text-2xl">flash_off</span>
+            <span class="text-xs font-body">Flash</span>
+          </button>
+        </div>
+      </div>
+      <!-- Processing state (hidden by default) -->
+      <div id="scan-processing-state" class="hidden flex-col items-center gap-4">
+        <div class="flex items-center justify-center gap-3">
+          <div class="spinner"></div>
+          <p class="text-white font-body text-sm">Analizando documento...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Results modal (overlays scanner) -->
+    <div id="results-modal" class="absolute inset-0 z-50">
+      <div id="results-overlay" onclick="closeResults()" class="absolute inset-0 bg-black/40"></div>
+      <div id="results-sheet" class="absolute bottom-0 left-0 right-0 bg-[#FDFBF7] rounded-t-[24px] flex flex-col shadow-2xl overflow-hidden" style="max-height:85vh;">
+        <!-- Handle -->
+        <div class="w-full pt-4 pb-2 flex justify-center items-center bg-[#FDFBF7] shrink-0">
+          <div class="w-12 h-1.5 bg-muted/30 rounded-full"></div>
+        </div>
+        <!-- Scrollable content -->
+        <div class="flex-1 overflow-y-auto px-6 pb-28">
+          <h1 class="font-display font-semibold text-[24px] text-text-main mb-4 mt-2">Resumen del Documento</h1>
+          <div class="text-text-main text-[16px] leading-[1.6] space-y-4 mb-8">
+            <p>Este documento es una notificación oficial de la Oficina de Extranjería. Confirma que han recibido su solicitud de residencia y los documentos adjuntos de forma correcta.</p>
+            <p>Para continuar con el proceso, es obligatorio que solicite una cita previa presencial en la comisaría de policía para el trámite de "Toma de huellas".</p>
+          </div>
+          <!-- Deadline alert -->
+          <div class="bg-accent-yellow rounded-card p-4 flex gap-4 items-start mb-6">
+            <div class="shrink-0 mt-0.5">
+              <span class="material-symbols-outlined text-text-main" style="font-variation-settings:'FILL' 1;">warning</span>
+            </div>
+            <div class="flex flex-col">
+              <p class="font-display font-medium text-text-main text-[18px] mb-1">Acción Requerida</p>
+              <p class="text-text-main text-[16px] leading-snug">Cita requerida antes del <strong>15 de Octubre</strong>. El no presentarla podría paralizar su trámite.</p>
+            </div>
+          </div>
+          <!-- Tags -->
+          <div class="flex flex-wrap gap-2 mb-8">
+            <span class="px-3 py-1 bg-surface text-text-main text-[14px] rounded-md font-medium">Extranjería</span>
+            <span class="px-3 py-1 bg-surface text-text-main text-[14px] rounded-md font-medium">Toma de huellas</span>
+          </div>
+        </div>
+        <!-- Fixed CTA -->
+        <div class="absolute bottom-0 left-0 w-full p-6 bg-gradient-to-t from-[#FDFBF7] via-[#FDFBF7] to-transparent pt-10">
+          <button id="add-deadline-btn" onclick="addDeadline()" class="w-full bg-primary text-[#FDFBF7] h-[56px] rounded-pill font-medium text-[16px] flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined text-[20px]">calendar_add_on</span>
+            Añadir a mis plazos
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 4: ASISTENTE / CHATBOT              -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-chat" class="screen">
+    <!-- Header -->
+    <header class="flex items-center justify-between p-4 bg-[#FDFBF7] sticky top-0 z-10 border-b border-surface">
+      <div class="flex items-center gap-3">
+        <button onclick="navigate('inicio')" class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface transition-colors">
+          <span class="material-symbols-outlined text-text-main">arrow_back</span>
+        </button>
+        <div class="relative">
+          <div class="w-12 h-12 rounded-full bg-surface overflow-hidden flex items-center justify-center">
+            <span class="material-symbols-outlined text-primary text-2xl">support_agent</span>
+          </div>
+          <div class="absolute bottom-0 right-0 w-3 h-3 bg-accent-green border-2 border-[#FDFBF7] rounded-full"></div>
+        </div>
+        <div>
+          <h1 class="text-xl font-display font-semibold text-text-main">Guía Asistente</h1>
+          <p class="text-sm text-accent-green font-medium">En línea</p>
+        </div>
+      </div>
+      <button class="w-10 h-10 flex items-center justify-center rounded-full hover:bg-surface transition-colors">
+        <span class="material-symbols-outlined text-muted">more_vert</span>
+      </button>
+    </header>
+    <!-- Messages -->
+    <div id="chat-messages">
+      <div class="flex justify-center mt-2">
+        <span class="text-xs text-muted bg-surface px-3 py-1 rounded-full">Hoy</span>
+      </div>
+      <!-- Bot message -->
+      <div class="flex items-end gap-2 max-w-[85%]">
+        <div class="w-8 h-8 rounded-full bg-surface shrink-0 flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary text-sm">support_agent</span>
+        </div>
+        <div class="bg-surface text-text-main p-4 rounded-lg rounded-tl-none">
+          <p class="text-base leading-relaxed">¡Hola, Amina! Soy tu Guía Asistente. ¿En qué trámite o duda legal te puedo ayudar hoy?</p>
+        </div>
+      </div>
+      <!-- User message -->
+      <div class="flex items-end gap-2 self-end max-w-[85%] flex-row-reverse ml-auto">
+        <div class="bg-primary text-[#FDFBF7] p-4 rounded-lg rounded-tr-none">
+          <p class="text-base leading-relaxed">¿Cuáles son los requisitos para el empadronamiento?</p>
+        </div>
+      </div>
+      <!-- Bot response -->
+      <div class="flex items-end gap-2 max-w-[85%]">
+        <div class="w-8 h-8 rounded-full bg-surface shrink-0 flex items-center justify-center">
+          <span class="material-symbols-outlined text-primary text-sm">support_agent</span>
+        </div>
+        <div class="bg-surface text-text-main p-4 rounded-lg rounded-tl-none flex flex-col gap-3">
+          <p class="text-base leading-relaxed">Para empadronarte, generalmente necesitas llevar al Ayuntamiento:</p>
+          <ul class="list-disc pl-5 space-y-1 text-base">
+            <li>Tu pasaporte o NIE original.</li>
+            <li>Contrato de alquiler a tu nombre.</li>
+            <li>Formulario de inscripción completado.</li>
+          </ul>
+          <p class="text-base leading-relaxed">¿Quieres que te busque la oficina más cercana a ti?</p>
+        </div>
+      </div>
+    </div>
+    <!-- Input area -->
+    <div id="chat-input-area">
+      <button class="w-9 h-9 flex items-center justify-center rounded-full bg-surface text-muted hover:text-primary transition-colors shrink-0">
+        <span class="material-symbols-outlined text-xl">add</span>
+      </button>
+      <div class="flex-1 bg-surface rounded-pill px-4 py-2.5 flex items-center gap-2">
+        <input id="chat-input" type="text" placeholder="Escribe tu pregunta..." class="flex-1 bg-transparent text-text-main placeholder-muted text-base outline-none" onkeydown="handleChatKey(event)"/>
+        <button onclick="sendChatMessage()" class="text-primary hover:opacity-80 transition-opacity">
+          <span class="material-symbols-outlined text-xl">send</span>
+        </button>
+      </div>
+      <button class="w-9 h-9 flex items-center justify-center rounded-full bg-surface text-muted hover:text-primary transition-colors shrink-0">
+        <span class="material-symbols-outlined text-xl">mic</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- SCREEN 5: COMUNIDAD / ONGs                 -->
+  <!-- ═══════════════════════════════════════════ -->
+  <div id="screen-comunidad" class="screen">
+    <header class="pt-12 pb-4 px-6 bg-[#FDFBF7] sticky top-0 z-10">
+      <h1 class="font-display text-[28px] font-semibold text-text-main">Comunidad</h1>
+    </header>
+    <!-- Tabs -->
+    <div class="flex border-b border-[#e6d7d1] px-4 justify-between bg-[#FDFBF7] sticky top-[80px] z-10">
+      <button id="tab-ongs" onclick="switchTab('ongs')" class="flex flex-col items-center justify-center border-b-[3px] border-primary text-text-main pb-[13px] pt-2 flex-1 transition-colors">
+        <span class="text-sm font-bold tracking-wide">ONGs</span>
+      </button>
+      <button id="tab-foro" onclick="switchTab('foro')" class="flex flex-col items-center justify-center border-b-[3px] border-transparent text-muted pb-[13px] pt-2 flex-1 transition-colors">
+        <span class="text-sm font-medium tracking-wide">Foro</span>
+      </button>
+    </div>
+    <div class="screen-content" style="padding-top:0">
+      <!-- ONGs tab -->
+      <div id="tab-ongs-content">
+        <main class="px-4 pt-6 pb-6 space-y-4">
+          <div class="flex justify-end mb-2">
+            <button class="flex items-center gap-2 text-primary font-medium text-sm py-2 px-4 rounded-full bg-primary/10 hover:bg-primary/20 transition-colors">
+              <span class="material-symbols-outlined text-[18px]">map</span>
+              Ver Mapa
+            </button>
+          </div>
+          <!-- ONG 1 -->
+          <button class="w-full text-left bg-white rounded-lg p-4 flex gap-4 items-start shadow-sm border border-gray-100 hover:border-primary/30 transition-colors group relative">
+            <div class="w-12 h-12 rounded-lg bg-surface flex-shrink-0 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[28px]">volunteer_activism</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-display text-lg font-semibold text-text-main leading-tight mb-1">Cruz Roja Española</h3>
+              <p class="text-muted text-sm mb-2 flex items-start gap-1">
+                <span class="material-symbols-outlined text-[16px] mt-[2px]">location_on</span>
+                <span>C. de Mantuano, 51, Madrid</span>
+              </p>
+              <div class="flex flex-wrap gap-2 mt-1">
+                <span class="px-2 py-1 rounded-full bg-accent-green/20 text-accent-green text-xs font-medium">Asistencia Social</span>
+                <span class="px-2 py-1 rounded-full bg-surface text-text-main text-xs font-medium">Salud</span>
+              </div>
+            </div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-outlined text-muted">chevron_right</span>
+            </div>
+          </button>
+          <!-- ONG 2 -->
+          <button class="w-full text-left bg-white rounded-lg p-4 flex gap-4 items-start shadow-sm border border-gray-100 hover:border-primary/30 transition-colors group relative">
+            <div class="w-12 h-12 rounded-lg bg-surface flex-shrink-0 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[28px]">balance</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-display text-lg font-semibold text-text-main leading-tight mb-1">CEAR Madrid</h3>
+              <p class="text-muted text-sm mb-2 flex items-start gap-1">
+                <span class="material-symbols-outlined text-[16px] mt-[2px]">location_on</span>
+                <span>Av. de Asturias, 33, Madrid</span>
+              </p>
+              <div class="flex flex-wrap gap-2 mt-1">
+                <span class="px-2 py-1 rounded-full bg-accent-green/20 text-accent-green text-xs font-medium">Asesoría Legal</span>
+                <span class="px-2 py-1 rounded-full bg-surface text-text-main text-xs font-medium">Asilo</span>
+              </div>
+            </div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-outlined text-muted">chevron_right</span>
+            </div>
+          </button>
+          <!-- ONG 3 -->
+          <button class="w-full text-left bg-white rounded-lg p-4 flex gap-4 items-start shadow-sm border border-gray-100 hover:border-primary/30 transition-colors group relative">
+            <div class="w-12 h-12 rounded-lg bg-surface flex-shrink-0 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[28px]">school</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-display text-lg font-semibold text-text-main leading-tight mb-1">Cáritas Diocesana</h3>
+              <p class="text-muted text-sm mb-2 flex items-start gap-1">
+                <span class="material-symbols-outlined text-[16px] mt-[2px]">location_on</span>
+                <span>C. de San Bernardo, 99, Madrid</span>
+              </p>
+              <div class="flex flex-wrap gap-2 mt-1">
+                <span class="px-2 py-1 rounded-full bg-surface text-text-main text-xs font-medium">Empleo</span>
+                <span class="px-2 py-1 rounded-full bg-surface text-text-main text-xs font-medium">Formación</span>
+              </div>
+            </div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-outlined text-muted">chevron_right</span>
+            </div>
+          </button>
+          <!-- ONG 4 -->
+          <button class="w-full text-left bg-white rounded-lg p-4 flex gap-4 items-start shadow-sm border border-gray-100 hover:border-primary/30 transition-colors group relative">
+            <div class="w-12 h-12 rounded-lg bg-surface flex-shrink-0 flex items-center justify-center text-primary">
+              <span class="material-symbols-outlined text-[28px]">family_restroom</span>
+            </div>
+            <div class="flex-1">
+              <h3 class="font-display text-lg font-semibold text-text-main leading-tight mb-1">ACNUR España</h3>
+              <p class="text-muted text-sm mb-2 flex items-start gap-1">
+                <span class="material-symbols-outlined text-[16px] mt-[2px]">location_on</span>
+                <span>C. de Fortuny, 6, Madrid</span>
+              </p>
+              <div class="flex flex-wrap gap-2 mt-1">
+                <span class="px-2 py-1 rounded-full bg-accent-green/20 text-accent-green text-xs font-medium">Refugio</span>
+                <span class="px-2 py-1 rounded-full bg-surface text-text-main text-xs font-medium">Protección</span>
+              </div>
+            </div>
+            <div class="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <span class="material-symbols-outlined text-muted">chevron_right</span>
+            </div>
+          </button>
+        </main>
+      </div>
+      <!-- Foro tab -->
+      <div id="tab-foro-content" class="hidden">
+        <main class="px-4 pt-6 pb-6 space-y-4">
+          <button class="w-full bg-primary text-[#FDFBF7] rounded-pill py-3 font-medium flex items-center justify-center gap-2 hover:opacity-90 transition-opacity">
+            <span class="material-symbols-outlined">edit</span>
+            Nueva pregunta
+          </button>
+          <!-- Thread 1 -->
+          <div class="bg-white rounded-lg p-4 border border-gray-100 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-full bg-surface flex items-center justify-center">
+                <span class="material-symbols-outlined text-primary text-sm">person</span>
+              </div>
+              <div>
+                <span class="text-sm font-medium text-text-main">Yusuf K.</span>
+                <span class="text-xs text-muted ml-2">hace 2h</span>
+              </div>
+            </div>
+            <p class="text-text-main text-sm font-medium mb-1">¿Cuánto tarda el NIE en Madrid actualmente?</p>
+            <p class="text-muted text-sm line-clamp-2">He pedido cita para la semana que viene, me dijeron que ahora hay mucha demanda…</p>
+            <div class="flex items-center gap-4 mt-3 text-muted text-xs">
+              <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">chat_bubble_outline</span>8 respuestas</span>
+              <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">thumb_up</span>12</span>
+            </div>
+          </div>
+          <!-- Thread 2 -->
+          <div class="bg-white rounded-lg p-4 border border-gray-100 shadow-sm">
+            <div class="flex items-center gap-2 mb-2">
+              <div class="w-8 h-8 rounded-full bg-accent-yellow flex items-center justify-center">
+                <span class="material-symbols-outlined text-text-main text-sm">person</span>
+              </div>
+              <div>
+                <span class="text-sm font-medium text-text-main">Fatima L.</span>
+                <span class="text-xs text-muted ml-2">hace 5h</span>
+              </div>
+            </div>
+            <p class="text-text-main text-sm font-medium mb-1">¿CEAR hace la asesoría gratis?</p>
+            <p class="text-muted text-sm line-clamp-2">Me han dicho que CEAR tiene asesorías gratuitas para solicitudes de asilo, ¿alguien tiene experiencia?</p>
+            <div class="flex items-center gap-4 mt-3 text-muted text-xs">
+              <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">chat_bubble_outline</span>5 respuestas</span>
+              <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">thumb_up</span>24</span>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════ -->
+  <!-- BOTTOM NAVIGATION (shared, hidden on scan) -->
+  <!-- ═══════════════════════════════════════════ -->
+  <nav id="bottom-nav">
+    <div class="inner">
+      <button class="nav-btn active" id="nav-inicio" onclick="navigate('inicio')">
+        <div style="height:32px;display:flex;align-items:center;justify-content:center;">
+          <span class="material-symbols-outlined">home</span>
+        </div>
+        <span class="nav-label">Inicio</span>
+      </button>
+      <button class="nav-btn" id="nav-tramites" onclick="navigate('tramites')">
+        <div style="height:32px;display:flex;align-items:center;justify-content:center;">
+          <span class="material-symbols-outlined">description</span>
+        </div>
+        <span class="nav-label">Trámites</span>
+      </button>
+      <button class="nav-scan-btn" onclick="navigate('scan')">
+        <div class="nav-scan-inner">
+          <span class="material-symbols-outlined text-[22px]">camera_alt</span>
+        </div>
+        <span class="nav-scan-label">Scan</span>
+      </button>
+      <button class="nav-btn" id="nav-chat" onclick="navigate('chat')">
+        <div style="height:32px;display:flex;align-items:center;justify-content:center;">
+          <span class="material-symbols-outlined">forum</span>
+        </div>
+        <span class="nav-label">Chat</span>
+      </button>
+      <button class="nav-btn" id="nav-comunidad" onclick="navigate('comunidad')">
+        <div style="height:32px;display:flex;align-items:center;justify-content:center;">
+          <span class="material-symbols-outlined">people</span>
+        </div>
+        <span class="nav-label">Comunidad</span>
+      </button>
+    </div>
+  </nav>
+
+</div><!-- /app-shell -->
+
+<script>
+  const screens = ['inicio','tramites','scan','chat','comunidad'];
+  let currentScreen = 'inicio';
+
+  function navigate(screen) {
+    // Hide all screens
+    screens.forEach(s => {
+      const el = document.getElementById('screen-' + s);
+      if (el) el.classList.remove('active');
+    });
+    // Show target
+    const target = document.getElementById('screen-' + screen);
+    if (target) target.classList.add('active');
+    currentScreen = screen;
+
+    // Bottom nav visibility
+    const nav = document.getElementById('bottom-nav');
+    if (screen === 'scan') {
+      nav.style.display = 'none';
+      // Auto-hide results modal when entering scan fresh
+      document.getElementById('results-modal').classList.remove('open');
+      resetScanState();
+    } else {
+      nav.style.display = 'block';
+    }
+
+    // Update active state on nav buttons
+    ['inicio','tramites','chat','comunidad'].forEach(s => {
+      const btn = document.getElementById('nav-' + s);
+      if (btn) {
+        btn.classList.toggle('active', s === screen);
+      }
+    });
+  }
+
+  function resetScanState() {
+    document.getElementById('scan-idle-state').classList.remove('hidden');
+    document.getElementById('scan-idle-state').style.display = 'flex';
+    document.getElementById('scan-processing-state').classList.add('hidden');
+    document.getElementById('scan-processing-state').style.display = 'none';
+    document.getElementById('results-modal').classList.remove('open');
+  }
+
+  function startScan() {
+    const idle = document.getElementById('scan-idle-state');
+    const processing = document.getElementById('scan-processing-state');
+    idle.style.display = 'none';
+    processing.style.display = 'flex';
+    processing.classList.remove('hidden');
+    // Simulate processing delay
+    setTimeout(() => {
+      processing.style.display = 'none';
+      document.getElementById('results-modal').classList.add('open');
+      // Reset add deadline button
+      const btn = document.getElementById('add-deadline-btn');
+      btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">calendar_add_on</span> Añadir a mis plazos';
+      btn.style.background = '#E88D67';
+      btn.disabled = false;
+    }, 2200);
+  }
+
+  function closeResults() {
+    document.getElementById('results-modal').classList.remove('open');
+    resetScanState();
+  }
+
+  function addDeadline() {
+    const btn = document.getElementById('add-deadline-btn');
+    btn.innerHTML = '<span class="material-symbols-outlined text-[20px]">check_circle</span> ¡Añadido!';
+    btn.style.background = '#7FA99B';
+    btn.disabled = true;
+    setTimeout(() => {
+      closeResults();
+      navigate('inicio');
+    }, 1200);
+  }
+
+  function switchTab(tab) {
+    const isOngs = tab === 'ongs';
+    document.getElementById('tab-ongs-content').classList.toggle('hidden', !isOngs);
+    document.getElementById('tab-foro-content').classList.toggle('hidden', isOngs);
+    document.getElementById('tab-ongs').classList.toggle('border-primary', isOngs);
+    document.getElementById('tab-ongs').classList.toggle('text-text-main', isOngs);
+    document.getElementById('tab-ongs').classList.toggle('border-transparent', !isOngs);
+    document.getElementById('tab-ongs').classList.toggle('text-muted', !isOngs);
+    document.getElementById('tab-foro').classList.toggle('border-primary', !isOngs);
+    document.getElementById('tab-foro').classList.toggle('text-text-main', !isOngs);
+    document.getElementById('tab-foro').classList.toggle('border-transparent', isOngs);
+    document.getElementById('tab-foro').classList.toggle('text-muted', isOngs);
+  }
+
+  // Chat functionality
+  const chatResponses = [
+    "Entendido. Para ese trámite necesitarás:\n• Formulario oficial EX-18\n• Pasaporte vigente\n• Justificante de pago de la tasa\n\n¿Quieres que te explique dónde pagar la tasa?",
+    "Claro, el plazo habitual es de 1 a 3 meses, aunque puede variar. Te recomiendo pedir cita lo antes posible.\n\n¿Necesitas el enlace para solicitar la cita online?",
+    "Esa es una buena pregunta. Según la normativa vigente, tendrás un plazo de 30 días hábiles desde la notificación para responder.\n\n¿Quieres que añada esta fecha a tus plazos?",
+    "Sí, puedo ayudarte con eso. El empadronamiento es gratuito y puedes hacerlo en cualquier Oficina de Atención Ciudadana. ¿Quieres que localice la más cercana a tu dirección?",
+  ];
+  let responseIndex = 0;
+
+  function sendChatMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+    
+    const messages = document.getElementById('chat-messages');
+    
+    // User bubble
+    const userDiv = document.createElement('div');
+    userDiv.className = 'flex items-end gap-2 self-end max-w-[85%] flex-row-reverse ml-auto';
+    userDiv.innerHTML = `<div class="bg-primary text-[#FDFBF7] p-4 rounded-lg rounded-tr-none"><p class="text-base leading-relaxed">${text}</p></div>`;
+    messages.appendChild(userDiv);
+    input.value = '';
+    messages.scrollTop = messages.scrollHeight;
+
+    // Typing indicator
+    const typing = document.createElement('div');
+    typing.className = 'flex items-end gap-2 max-w-[85%]';
+    typing.id = 'typing-indicator';
+    typing.innerHTML = `<div class="w-8 h-8 rounded-full bg-surface shrink-0 flex items-center justify-center"><span class="material-symbols-outlined text-primary text-sm">support_agent</span></div><div class="bg-surface text-muted p-4 rounded-lg rounded-tl-none flex gap-1 items-center"><span class="w-2 h-2 bg-muted rounded-full animate-bounce" style="animation-delay:0ms"></span><span class="w-2 h-2 bg-muted rounded-full animate-bounce" style="animation-delay:150ms"></span><span class="w-2 h-2 bg-muted rounded-full animate-bounce" style="animation-delay:300ms"></span></div>`;
+    messages.appendChild(typing);
+    messages.scrollTop = messages.scrollHeight;
+
+    setTimeout(() => {
+      typing.remove();
+      const botDiv = document.createElement('div');
+      botDiv.className = 'flex items-end gap-2 max-w-[85%]';
+      const response = chatResponses[responseIndex % chatResponses.length];
+      responseIndex++;
+      const html = response.replace(/\n/g, '<br>').replace(/•/g, '•');
+      botDiv.innerHTML = `<div class="w-8 h-8 rounded-full bg-surface shrink-0 flex items-center justify-center"><span class="material-symbols-outlined text-primary text-sm">support_agent</span></div><div class="bg-surface text-text-main p-4 rounded-lg rounded-tl-none"><p class="text-base leading-relaxed">${html}</p></div>`;
+      messages.appendChild(botDiv);
+      messages.scrollTop = messages.scrollHeight;
+    }, 1400);
+  }
+
+  function handleChatKey(e) {
+    if (e.key === 'Enter') sendChatMessage();
+  }
+</script>
+</body>
+</html>
